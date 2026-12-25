@@ -1,0 +1,18 @@
+{
+  "title": "Notre famille",
+  "year": 2026,
+  "branches": [
+    { "id": "parent", "short": "Ada", "family": "Exemple", "sex": "f", "children": [{ "id": "enfant", "short": "Élio", "sex": "m" }] }
+  ],
+  "people": [
+    { "n": 2, "short": "Paul", "family": "Exemple", "living": true, "birth": { "year": 1950 } },
+    { "n": 3, "short": "Rose", "family": "Modèle", "name": "Rose Modèle", "birth": { "year": 1953, "date": "1953-05-02" }, "birthplace": "ici", "death": { "year": 2020 } },
+    { "n": 4, "short": "Jean", "family": "Exemple", "name": "Jean Exemple", "birth": { "year": 1920 }, "birthplace": "ici", "job": "menuisier", "text": "Menuisier au village.", "certainty": "record", "confidence": "élevée" },
+    { "n": 5, "short": "Anna", "family": "Patron", "name": "Anna Patron", "birth": { "year": 1924, "approx": true } },
+    { "n": 7, "short": "Lucie", "family": "Gabarit", "name": "Lucie Gabarit", "anchor": { "place": "ailleurs", "basis": "Mariage de sa fille, 1974" }, "attested": [{ "year": 1974, "what": "au mariage de sa fille" }] }
+  ],
+  "places": {
+    "ici": { "name": "Ici", "region": "Nord", "xy": [120, -300] },
+    "ailleurs": { "name": "Ailleurs", "region": "Sud", "xy": [60, 260] }
+  }
+}
