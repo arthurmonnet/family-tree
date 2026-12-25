@@ -927,7 +927,7 @@ const App = (() => {
               al = 0;
               dy = 22 * S;
               goal = 1;
-              Light.word('italic', 'lieu inconnu', x, y + 38 * S, em, show * mv.map * settled * .6 * (strong && !on ? .25 : 1), [1, .76, .46], 0);
+              Light.word('italic', Lang.T.nowhere, x, y + 38 * S, em, show * mv.map * settled * .6 * (strong && !on ? .25 : 1), [1, .76, .46], 0);
             } else {
               // four places around the light, the one its own threads leave free first
               const sp = c.z * .6;
@@ -1096,7 +1096,7 @@ const App = (() => {
         Light.word('roman', l.land, x, y + 2 * S, em, s * .95, l.a > .5 ? Light.HOT : PAPER, l.al);
         const e2 = 13.5 * S,
           num = String(l.who.length),
-          kin = l.who.length > 1 ? 'ancêtres' : 'ancêtre',
+          kin = Lang.T.ancestors(l.who.length),
           w2 = [...num].reduce((q, ch) => q + Light.measure('roman', ch), 0) * e2,
           w3 = Light.measure('italic', kin) * e2,
           s0 = l.al > 0 ? x - w2 - 4 - w3 : x;
@@ -1142,7 +1142,7 @@ const App = (() => {
     }
     if (far > .3) {
       const e2 = 13.5 * S;
-      Light.word('italic', 'hors de la carte', X(c, W0.LAND.off[0]), Yy(c, W0.LAND.off[1]), e2, far * a * .5, [1, .76, .46], 0);
+      Light.word('italic', Lang.T.offMap, X(c, W0.LAND.off[0]), Yy(c, W0.LAND.off[1]), e2, far * a * .5, [1, .76, .46], 0);
     }
   }
   function years(c, a) {
@@ -1492,7 +1492,7 @@ const App = (() => {
       $('opening').hidden = true;
       return false;
     }
-    for (const n of nodes) n.weak = ['moyenne', 'faible'].includes(n.p?.confidence);
+    for (const n of nodes) n.weak = ['medium', 'low'].includes(n.p?.confidence);
     still = calm.matches;
     birth = still ? 99 : 0;
     calm.addEventListener('change', () => {
@@ -1505,10 +1505,10 @@ const App = (() => {
         ...own.map((n) => n.short),
         ...own.map((n) => n.family).filter(Boolean),
         ...Object.values(W0.towns).map((t) => t.name),
-        'lieu inconnu',
-        'ancêtres',
-        'ancêtre',
-        'hors de la carte',
+        Lang.T.nowhere,
+        Lang.T.ancestors(2),
+        Lang.T.ancestors(1),
+        Lang.T.offMap,
         ...Tales.letters.italic,
       ],
       title: [...W0.KIDS.map((k) => k.short), ...Tales.letters.title],

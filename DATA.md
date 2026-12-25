@@ -10,14 +10,25 @@ family/
   records/      scans, as JPEG
 ```
 
-The shortest complete example is [`examples/small`](examples/small). Text in the data appears on screen as written, so write it in the language of the interface (French).
+The shortest complete example is [`examples/small`](examples/small).
+
+## Languages
+
+The page speaks English and French. Any text in the data can be a plain string, shown in both, or one text per language:
+
+```json
+"job": "joiner"
+"job": { "en": "joiner", "fr": "menuisier" }
+```
+
+If a language is missing, English is shown. To add a language to the page itself, add an entry to `WORDS` in `js/lang.js`.
 
 ## family.json
 
 | Key | |
 |---|---|
 | `title` | Name of the page |
-| `notice` | Optional. A few words beside the title, such as "famille inventée" |
+| `notice` | Optional. A few words beside the title, such as "invented family" |
 | `year` | The current year; the time view ends there |
 | `branches` | The living, below the couple |
 | `people` | The couple and their ancestors |
@@ -26,7 +37,7 @@ The shortest complete example is [`examples/small`](examples/small). Text in the
 | `words` | Optional. How records are named |
 | `opening` | Optional. The signatures written by the opening |
 | `suggestions` | Optional. People offered by the empty search: `[{ "n": 28, "why": "…" }]` |
-| `stories` | Optional. Without it, the Récits button is hidden |
+| `stories` | Optional. Without it, the Stories button is hidden |
 
 ### People
 
@@ -34,12 +45,12 @@ Each ancestor has an [Ahnentafel](https://en.wikipedia.org/wiki/Ahnentafel) numb
 
 ```json
 {
-  "n": 4, "short": "Jean", "family": "Exemple", "name": "Jean Exemple",
-  "birth": { "year": 1920, "date": "1920-03-11" }, "birthplace": "ici",
-  "death": { "year": 1990 }, "deathplace": "ailleurs",
-  "job": "menuisier", "text": "Menuisier au village.",
-  "certainty": "record", "confidence": "élevée", "proof": "Registre d’Ici, 1920, acte 12.",
-  "media": [{ "file": "naissance.jpg", "label": "Naissance, 1920", "caption": "…", "box": [220, 1280, 1260, 350] }]
+  "n": 4, "short": "John", "family": "Example", "name": "John Example",
+  "birth": { "year": 1920, "date": "1920-03-11" }, "birthplace": "here",
+  "death": { "year": 1990 }, "deathplace": "there",
+  "job": "joiner", "text": "The village joiner.",
+  "certainty": "record", "confidence": "high", "proof": "Register of Here, 1920, record 12.",
+  "media": [{ "file": "birth.jpg", "label": "Birth, 1920", "caption": "…", "box": [220, 1280, 1260, 350] }]
 }
 ```
 
@@ -52,7 +63,7 @@ Each ancestor has an [Ahnentafel](https://en.wikipedia.org/wiki/Ahnentafel) numb
 | `anchor` | `{ place, basis }`: a place known from another record. The light is dimmer on the map, and the card says the birthplace is unknown |
 | `attested` | `[{ year, what }]`: years when a record mentions them |
 | `certainty` | `record` if the original record was seen, `index` if only an index was |
-| `confidence` | Shown on the card. `moyenne` and `faible` also draw a weaker light |
+| `confidence` | `high`, `good`, `medium` or `low`. The last two also draw a weaker light |
 | `proof` | Where it comes from |
 | `media` | Scans in `records/`. `box` is the signature, `[x, y, width, height]` in pixels of the scan; the viewer opens on it. `several: true` if it holds more than one |
 | `living` | `true` for living people. `build.py` then refuses anything beyond a name and a birth year |
@@ -62,9 +73,9 @@ Each ancestor has an [Ahnentafel](https://en.wikipedia.org/wiki/Ahnentafel) numb
 The children of the couple, each with an optional partner and at least one child. Any number of each.
 
 ```json
-{ "id": "ada", "short": "Ada", "family": "Exemple", "sex": "f",
-  "partner": { "id": "leo", "short": "Léo", "sex": "m" },
-  "children": [{ "id": "elio", "short": "Élio", "sex": "m" }] }
+{ "id": "ada", "short": "Ada", "family": "Example", "sex": "f",
+  "partner": { "id": "leo", "short": "Leo", "sex": "m" },
+  "children": [{ "id": "elio", "short": "Elio", "sex": "m" }] }
 ```
 
 Every `id` must be different.
@@ -72,8 +83,8 @@ Every `id` must be different.
 ### Places and lands
 
 ```json
-"places": { "ici": { "name": "Ici", "region": "Nord", "xy": [120, -300] } }
-"lands": [{ "name": "Nord", "label": "left", "nudge": -30 }]
+"places": { "here": { "name": "Here", "region": "North", "xy": [120, -300] } }
+"lands": [{ "name": "North", "label": "left", "nudge": -30 }]
 ```
 
 `xy` uses the coordinates of the map, with y pointing down. Without `lands`, each region is named automatically. `label` puts the name to the `left` or `right`, `nudge` moves it up or down, and `regions` lets one land gather several regions.
@@ -81,7 +92,7 @@ Every `id` must be different.
 ### Words and opening
 
 ```json
-"words": { "record": "Image d’archive", "records": "images d’archives", "opening": ["Images d’archives", "signatures, 1698–1946"] }
+"words": { "record": "Archive image", "records": "archive images", "opening": ["Archive images", "signatures, 1698–1946"] }
 "opening": [{ "hand": "cross", "year": 1698 }, { "hand": "octave", "year": 1946 }]
 ```
 
@@ -90,11 +101,11 @@ The opening writes up to nine hands, in order. `year` is optional.
 ### Stories
 
 ```json
-{ "slug": "croix", "when": "1698", "name": "De la croix au nom", "line": "Shown in the menu.",
+{ "slug": "cross", "when": "1698", "name": "From a cross to a name", "line": "Shown in the menu.",
   "steps": [
-    { "view": "fan", "person": 2898, "when": "1698", "title": "…", "text": "…", "source": ["Image d’archive", "registre, 1698"],
+    { "view": "fan", "person": 2898, "when": "1698", "title": "…", "text": "…", "source": ["Archive image", "register, 1698"],
       "height": 150, "hands": [{ "hand": "cross", "x": 0, "y": 0.5, "w": 0.3, "at": 0.9, "for": 2 }],
-      "record": { "person": 2898, "file": "mariage.jpg" } },
+      "record": { "person": 2898, "file": "wedding.jpg" } },
     { "view": "fan", "person": 2898, "home": true, "title": "…" }
   ] }
 ```

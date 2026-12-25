@@ -3,6 +3,7 @@
 const Tales = (() => {
   const $ = (id) => document.getElementById(id), W = World;
   let on = false, T = null, step = 0, before = null, turn = 0, side = 1;
+  const L = Lang.T;
   // Handwriting sits in the empty box kept above the words.
   const hands = (list) => {
     let b = null;
@@ -35,7 +36,7 @@ const Tales = (() => {
   // A register page: two names on it, and the light counts the lines between them. stage: 0 the page opens, 1 the count, 2 what came of it.
   const STEP = .30, lineAt = (k) => 1.0 + (k <= 3 ? k * .62 : 3 * .62 + (k - 3) * STEP);
   const SCALE = [0, 2, 4, 5, 7, 9, 11], note = (k) => SCALE[k % 7] + 12 * Math.floor(k / 7);
-  function page({ rows = 22, first, second, child, unit = ['ligne', 'lignes'], end = 'lignes les séparent' }, stage) {
+  function page({ rows = 22, first, second, child, unit = L.unit, end = L.apart }, stage) {
     let rung = 0;
     const A = first.row, B = second.row, N = B - A, M = (rows + 1) / 2 - .5;
     return (t, E) => {
@@ -163,7 +164,7 @@ const Tales = (() => {
       Light.thread(true, [...b, b[0] - w * .3, b[1] - w * .16, n[0] + w * .3, n[1] - w * .05, ...n], ...E.GOLD, 1, 1.2, 4, h, 2, 1);
       Light.jewel(...n, E.U * .75, E.sm(7.3, 7.6, t), E.GOLD);
       Light.word('title', W.byN.get(person).short, n[0], n[1] + 40 * E.S, 32 * E.S, E.sm(7.4, 8.3, t), E.PAPER, 0);
-      Light.word('italic', 'hors de la carte', n[0], n[1] + 62 * E.S, 14.5 * E.S, E.sm(7.8, 8.7, t) * .8, [1, .76, .46], 0);
+      Light.word('italic', L.offMap, n[0], n[1] + 62 * E.S, 14.5 * E.S, E.sm(7.8, 8.7, t) * .8, [1, .76, .46], 0);
     }
   };
   const both = (l) => l.length ? (t, E) => l.forEach((g) => g(t, E)) : null,
@@ -174,7 +175,7 @@ const Tales = (() => {
   // From the words of DATA.stories to the steps the canvas can play.
   const list = (W.D.stories ?? []).map((s) => ({
     ...s,
-    slug: `recit/${s.slug}`,
+    slug: `story/${s.slug}`,
     steps: s.steps.map((q) => ({
       ...q,
       id: q.person && `A-${q.person}`,
@@ -196,7 +197,7 @@ const Tales = (() => {
   for (const { page: p, bridge: b } of list) {
     if (p) {
       letters.roman.push(p.first.name, p.second.name);
-      letters.italic.push(...(p.unit ?? ['ligne', 'lignes']), p.end ?? 'lignes les séparent');
+      letters.italic.push(...(p.unit ?? L.unit), p.end ?? L.apart);
       letters.title.push(p.child);
     }
     if (b) {
@@ -259,12 +260,12 @@ const Tales = (() => {
       setTimeout(words, 190);
     }
     const b = (d) => $('tale').querySelector(`[data-do=${d}]`), n = b('next');
-    n.textContent = last ? (T.walk ? 'Un autre fil' : 'Récit suivant') : s.next ?? 'Suivant';
+    n.textContent = last ? (T.walk ? L.nextThread : L.nextStory) : s.next ?? L.next;
     n.title = last && !T.walk ? after().name : '';
     b('back').classList.toggle('off', !i);
     b('back').disabled = !i;
     b('act').hidden = !s.act;
-    b('end').textContent = last ? 'Revenir à l’arbre' : 'Quitter';
+    b('end').textContent = last ? L.toTree : L.leave;
     $('tale').querySelector('.steps').innerHTML = T.steps.length > 6
       ? `${i + 1} / ${T.steps.length}`
       : T.steps.map((_, j) => `<i class="${j === i ? 'on' : j < i ? 'past' : ''}"></i>`).join('');
@@ -305,16 +306,16 @@ const Tales = (() => {
         k = p.birthplace ?? p.anchor?.place,
         y = W.first(p),
         m = p.media?.[0],
-        text = p.text ? UI.fr(p.text) : UI.esc([p.job, k && UI.town(k)].filter(Boolean).join(', '));
+        text = p.text ? UI.fine(p.text) : UI.esc([p.job, k && UI.town(k)].filter(Boolean).join(', '));
       steps.push({
         view: 'fan',
         id: n.id,
         walk: true,
         keep: true,
-        when: y ? `${p.birth?.approx ? '<small>vers</small> ' : ''}${y}` : '',
+        when: y ? `${p.birth?.approx ? `<small>${L.about}</small> ` : ''}${y}` : '',
         title: UI.esc(UI.full(n)),
         text,
-        src: m && [W.D.words?.record ?? 'Image d’archive', UI.fr(m.label)],
+        src: m && [W.D.words?.record ?? L.record, UI.fine(m.label)],
         act: m && (() => UI.records(p.media, 0)),
       });
     }
@@ -323,10 +324,10 @@ const Tales = (() => {
       id,
       home: true,
       keep: true,
-      title: `${UI.of(UI.esc(o.short)).replace(/^d/, 'D')} ${UI.KIDS.to}, ${UI.words(o.g)} générations.`,
+      title: UI.esc(L.walked(o.short, UI.KIDS, o.g)),
     });
     side = o.side;
-    begin({ slug: `fil/${id}`, walk: true, steps });
+    begin({ slug: `thread/${id}`, walk: true, steps });
   }
   const other = () => {
     const ends = W.nodes.filter((n) => n.kind === 'anc' && n.g > Math.min(5, W.G - 1) && !W.byN.has(2 * n.n) && !W.byN.has(2 * n.n + 1)),

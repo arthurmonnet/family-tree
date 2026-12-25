@@ -4,81 +4,48 @@ const UI = (() => {
     D = W.D,
     $ = (id) => document.getElementById(id),
     esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
-    she = (n) => n.sex === 'f';
-  const COUNT = [
-      'zéro',
-      'un',
-      'deux',
-      'trois',
-      'quatre',
-      'cinq',
-      'six',
-      'sept',
-      'huit',
-      'neuf',
-      'dix',
-      'onze',
-      'douze',
-      'treize',
-      'quatorze',
-      'quinze',
-      'seize',
-      'dix-sept',
-      'dix-huit',
-      'dix-neuf',
-      'vingt',
-    ],
-    words = (n) => COUNT[n] ?? String(n);
-  const of = (s) => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(s) ? 'd’' : 'de ') + s,
-    list = (l) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} et ${l.at(-1)}`;
-  // The last children, all equal: “aux six enfants”, or by name when there is only one.
-  const KIDS = W.KIDS.length === 1
-      ? { to: `à ${W.KIDS[0].short}`, of: of(W.KIDS[0].short) }
-      : { to: `aux ${words(W.KIDS.length)} enfants`, of: `des ${words(W.KIDS.length)} enfants` },
-    LABEL = { record: 'Image d’archive', records: 'images d’archive', ...D.words };
+  const T = Lang.T, she = (n) => n.sex === 'f';
+  // The last children, all equal; the languages say “the six children”, or the name when there is only one.
+  const KIDS = W.KIDS.map((k) => k.short), LABEL = { record: T.record, records: T.records, ...D.words };
   const long = (d) => {
     if (d.label) return d.label;
     if (d.date) {
       const [y, m, j] = d.date.split('-').map(Number);
-      return `${j === 1 ? '1ᵉʳ' : j} ${MONTHS[m - 1]} ${y}`;
+      return T.day(j, m, y);
     }
-    return `${d.approx ? 'vers ' : ''}${d.year}`;
+    return d.approx ? T.around(d.year) : String(d.year);
   };
-  const brief = (d) => d ? (d.range ? `${d.range[0]}/${String(d.range[1]).slice(2)}` : `${d.approx ? 'v. ' : ''}${d.year}`) : '?',
+  const brief = (d) => d ? (d.range ? `${d.range[0]}/${String(d.range[1]).slice(2)}` : d.approx ? T.circa(d.year) : d.year) : '?',
     town = (k) => D.places[k] ? D.places[k].name + (D.places[k].region ? ` (${D.places[k].region})` : '') : '';
   function span(n) {
     const p = n.p;
-    if (p.living) return p.birth ? `${she(n) ? 'née' : 'né'} en ${p.birth.year}` : '';
+    if (p.living) return p.birth ? T.born(she(n), p.birth.year) : '';
     if (p.birth || p.death) return `${brief(p.birth)} – ${brief(p.death)}`;
     const a = p.attested?.at(-1);
-    return a ? `${she(n) ? 'citée' : 'cité'} en ${a.year}` : 'sans date';
+    return a ? T.cited(she(n), a.year) : T.undated;
   }
   const full = (n) => [n.short, n.family].filter(Boolean).join(' '),
     tip = (n) => `<b>${esc(n.short)}</b> <i>${esc(n.family ?? '')}</i><span>${esc(span(n))}</span>`;
-  const ORD = (g) => `${g}ᵉ`;
   function kin(n) {
-    const child = she(n) ? 'Fille' : 'Fils', [M, F] = W.ROOTS, b = n.branch;
-    if (n.role === 'kid') return `${child} ${of(list([b.who, b.partner].filter(Boolean).map((x) => x.short)))}`;
-    if (n.role === 'branch') return `${child} ${of(M.short)} et ${F.short}`;
-    if (n.role === 'partner') return `${she(n) ? 'Mère' : 'Père'} ${of(list(b.kids.map((k) => k.short)))}`;
-    const w = she(n) ? 'grand-mère' : 'grand-père', by = `par ${(n.side < 0 ? M : F).short}`;
-    if (n.g === 2) return `${w[0].toUpperCase()}${w.slice(1)} ${KIDS.of}`;
-    return n.g <= 4 ? `${n.g === 3 ? 'Arrière-' : 'Arrière-arrière-'}${w} ${KIDS.of}, ${by}` : `${n.g} générations au-dessus ${KIDS.of}, ${by}`;
+    const [M, F] = W.ROOTS, b = n.branch, names = (l) => l.filter(Boolean).map((x) => x.short);
+    if (n.role === 'kid') return T.child(she(n), names([b.who, b.partner]));
+    if (n.role === 'branch') return T.child(she(n), names([M, F]));
+    if (n.role === 'partner') return T.parent(she(n), names(b.kids));
+    return T.kin(n.g, she(n), KIDS, (n.side < 0 ? M : F).short);
   }
 
-  // ---- French typography: true apostrophes, raised letters
-  const fr = (s) =>
-    esc(s).replace(/'|&#39;/g, '’').replace(/(\d)(?:ᵉʳ|er)(?![\p{L}\d])/gu, '$1<sup>er</sup>').replace(
-      /(\d)(?:ᵉ|e)(?![\p{L}\d])/gu,
-      '$1<sup>e</sup>',
-    );
+  // ---- typography: true apostrophes and, in French, raised letters
+  const raised = (s) => s.replace(/(\d)(?:ᵉʳ|er)(?![\p{L}\d])/gu, '$1<sup>er</sup>').replace(/(\d)(?:ᵉ|e)(?![\p{L}\d])/gu, '$1<sup>e</sup>');
+  const fine = (s) => {
+    const t = esc(s).replace(/'|&#39;/g, '’');
+    return Lang.id === 'fr' ? raised(t) : t;
+  };
   const years = (who) => who.map((n) => W.first(n.p)).filter(Boolean),
     range = (who) => {
       const y = years(who);
-      return y.length > 1 ? `de ${Math.min(...y)} à ${Math.max(...y)}` : y.length ? `en ${y[0]}` : '';
+      return y.length ? T.span(Math.min(...y), Math.max(...y)) : '';
     },
-    count = (k) => `${k} ancêtre${k > 1 ? 's' : ''}`;
+    count = (k) => `${k} ${T.ancestors(k)}`;
   const tipPlace = (t) =>
     `<b>${esc(t.land ?? t.name)}</b>${t.land ? '' : ` <i>${esc(t.region)}</i>`}<span>${count(t.who.length)}, ${range(t.who)}</span>`;
 
@@ -149,9 +116,9 @@ const UI = (() => {
         some.map((x, i) =>
           `<button class="act" data-act="${i}" title="${esc(x.caption)}"><span><img loading="lazy" src="data/thumbs/${
             esc(encodeURI(x.file))
-          }" alt=""></span><em>${fr(x.label)}</em></button>`
+          }" alt=""></span><em>${fine(x.label)}</em></button>`
         ).join('')
-      }</div>${some.length < m.length ? `<button class="go all" data-act="0">Voir les ${m.length} images</button>` : ''}`
+      }</div>${some.length < m.length ? `<button class="go all" data-act="0">${T.seeAll(m.length)}</button>` : ''}`
       : '';
   };
   function card(n) {
@@ -161,17 +128,17 @@ const UI = (() => {
     const p = n.p, rows = [], add = (k, v, s) => v && rows.push(`<dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd>`), a = p.attested ?? [];
     if (!p.living) {
       if (p.birth || p.birthplace || p.birthplaceNote) {
-        add(she(n) ? 'Née' : 'Né', fr(p.birth ? long(p.birth) : 'date inconnue'), p.birthplace ? where(p.birthplace) : esc(p.birthplaceNote));
+        add(T.Born(she(n)), fine(p.birth ? long(p.birth) : T.noDate), p.birthplace ? where(p.birthplace) : esc(p.birthplaceNote));
       }
       if (p.death || p.deathplace) {
-        add(she(n) ? 'Morte' : 'Mort', fr(p.death ? long(p.death) : 'date inconnue'), p.deathplace ? where(p.deathplace) : '');
+        add(T.Died(she(n)), fine(p.death ? long(p.death) : T.noDate), p.deathplace ? where(p.deathplace) : '');
       }
-      add('Métier', fr(p.job));
-      if (a.length) add(she(n) ? 'Citée' : 'Cité', a.map((x) => `${x.year}${x.what ? `, ${fr(x.what)}` : ''}`).join('<br>'));
+      add(T.job, fine(p.job));
+      if (a.length) add(T.Cited(she(n)), a.map((x) => `${x.year}${x.what ? `, ${fine(x.what)}` : ''}`).join('<br>'));
       if (!p.birthplace && p.anchor) {
-        add('Lieu', where(p.anchor.place), `${fr(p.anchor.basis)}.${p.birthplaceNote ? '' : ' Le lieu de naissance n’est pas connu.'}`);
+        add(T.place, where(p.anchor.place), `${fine(p.anchor.basis)}.${p.birthplaceNote ? '' : ` ${T.elsewhere}`}`);
       }
-    } else if (p.birth) add(she(n) ? 'Née' : 'Né', `en ${p.birth.year}`);
+    } else if (p.birth) add(T.Born(she(n)), String(p.birth.year));
     const kinfolk = [],
       put = (k, l) => {
         l = l.filter(Boolean);
@@ -180,43 +147,39 @@ const UI = (() => {
       K = W.KIDS;
     if (n.kind === 'anc') {
       const f = W.byN.get(2 * n.n), m = W.byN.get(2 * n.n + 1);
-      put('Père', [f]);
-      put('Mère', [m]);
+      put(T.father, [f]);
+      put(T.mother, [m]);
       if (n.g < W.G && !(f && m)) {
         kinfolk.push(
-          `<dt></dt><dd class="none">${f || m ? (f ? 'Sa mère reste inconnue.' : 'Son père reste inconnu.') : 'Ses parents restent inconnus.'}</dd>`,
+          `<dt></dt><dd class="none">${f || m ? (f ? T.noMother(she(n)) : T.noFather(she(n))) : T.noParents(she(n))}</dd>`,
         );
       }
-      put('Avec', [W.byN.get(n.n ^ 1)]);
+      put(T.with, [W.byN.get(n.n ^ 1)]);
       put(
-        n.g === 2 ? (W.BRANCHES.length > 1 ? 'Enfants' : 'Enfant') : W.byN.get(n.n >> 1).n % 2 ? 'Fille' : 'Fils',
+        n.g === 2 ? T.children(W.BRANCHES.length) : T.offspring(W.byN.get(n.n >> 1).n % 2),
         n.g === 2 ? W.BRANCHES.map((b) => b.who) : [W.byN.get(n.n >> 1)],
       );
-    } else if (n.role === 'kid') put('Parents', [n.branch.who, n.branch.partner]);
+    } else if (n.role === 'kid') put(T.parents, [n.branch.who, n.branch.partner]);
     else {
       const b = n.branch;
-      if (n === b.who) put('Parents', W.ROOTS);
-      put('Avec', [n === b.who ? b.partner : b.who]);
-      put(b.kids.length > 1 ? 'Enfants' : 'Enfant', b.kids);
+      if (n === b.who) put(T.parents, W.ROOTS);
+      put(T.with, [n === b.who ? b.partner : b.who]);
+      put(T.children(b.kids.length), b.kids);
     }
-    const sure = p.certainty === 'record'
-      ? 'Nom lu dans un acte.'
-      : p.certainty === 'index'
-      ? 'Aucun acte lu : index d’archives ou témoignage de la famille.'
-      : '';
+    const sure = p.certainty === 'record' ? T.read : p.certainty === 'index' ? T.indexed : '';
     fill(
       `<h2 tabindex="-1">${
         esc(n.kind === 'anc' && p.name && n.family && p.name.endsWith(n.family) ? p.name.slice(0, -n.family.length).trim() : n.short)
-      }${n.family ? ` <i>${esc(n.family)}</i>` : ''}</h2><p class="kin">${fr(kin(n))}</p>${
-        n.kind === 'anc' && n.g >= 4 ? `<button class="go walk" data-walk="${n.id}">Suivre ce fil jusqu’${KIDS.to}</button>` : ''
-      }${rows.length ? `<dl>${rows.join('')}</dl>` : ''}<h3 class="cap">Famille</h3><dl class="kinfolk">${kinfolk.join('')}</dl>${
-        p.text ? `<p class="say">${fr(p.text)}</p>` : ''
-      }${K.includes(n) ? `<p class="say">Les ${ancestors} ancêtres de cet arbre sont aussi les siens.</p>` : ''}${acts(p.media ?? [])}${
+      }${n.family ? ` <i>${esc(n.family)}</i>` : ''}</h2><p class="kin">${fine(kin(n))}</p>${
+        n.kind === 'anc' && n.g >= 4 ? `<button class="go walk" data-walk="${n.id}">${esc(T.follow(KIDS))}</button>` : ''
+      }${rows.length ? `<dl>${rows.join('')}</dl>` : ''}<h3 class="cap">${T.family}</h3><dl class="kinfolk">${kinfolk.join('')}</dl>${
+        p.text ? `<p class="say">${fine(p.text)}</p>` : ''
+      }${K.includes(n) ? `<p class="say">${T.theirs(ancestors)}</p>` : ''}${acts(p.media ?? [])}${
         p.living
           ? ''
-          : `<details><summary>Ce qu’on sait, et comment</summary><p>${sure}${p.confidence ? ` Confiance ${esc(p.confidence)}.` : ''}</p>${
-            p.proof ? `<p>${fr(p.proof)}</p>` : ''
-          }</details>`
+          : `<details><summary>${T.how}</summary><p>${sure}${
+            p.confidence ? ` ${esc(T.confidence(T.levels[p.confidence] ?? p.confidence))}` : ''
+          }</p>${p.proof ? `<p>${fine(p.proof)}</p>` : ''}</details>`
       }`,
       n.side < 0 ? 'gold' : n.side > 0 ? 'ivory' : 'both',
     );
@@ -228,13 +191,7 @@ const UI = (() => {
     const born = t.who.filter((n) => n.p.birthplace === t.id).length,
       rest = t.who.length - born,
       list = [...t.who].sort((a, b) => (W.first(a.p) ?? 9e3) - (W.first(b.p) ?? 9e3));
-    const note = !rest
-      ? ''
-      : `${born ? `${born === 1 ? 'Un seul y est né de façon sûre' : `${born} y sont nés`}. ` : ''}${
-        rest === 1
-          ? 'Un autre y est placé par un acte, sans preuve d’une naissance ici.'
-          : `${rest}${born ? ' autres' : ''} y sont placés par un acte, sans preuve d’une naissance ici.`
-      }`;
+    const note = rest ? T.placed(born, rest) : '';
     fill(
       `<h2 tabindex="-1">${esc(t.name)} <i>${esc(t.region)}</i></h2><p class="kin">${count(t.who.length)}, ${range(t.who)}</p>${
         note ? `<p class="say">${note}</p>` : ''
@@ -297,8 +254,8 @@ const UI = (() => {
     img.classList.remove('in');
     spot.classList.remove('on');
     img.alt = m.caption;
-    $('caption').innerHTML = `<b>${fr(m.label)}</b> ${fr(m.caption)}`;
-    $('v-count').textContent = `${i + 1} sur ${V.list.length}`;
+    $('caption').innerHTML = `<b>${fine(m.label)}</b> ${fine(m.caption)}`;
+    $('v-count').textContent = T.nth(i + 1, V.list.length);
     $('v-prev').disabled = i === 0;
     $('v-next').disabled = i === V.list.length - 1;
     V.mine = false;
@@ -317,11 +274,7 @@ const UI = (() => {
   }
   const part = () => {
     const m = V.list[V.i];
-    $('v-part').textContent = m.box
-      ? (V.part ? 'Page entière' : m.several ? 'Revenir aux signatures' : 'Revenir à la signature')
-      : V.part
-      ? 'Image entière'
-      : 'Recadrer';
+    $('v-part').textContent = m.box ? (V.part ? T.whole : m.several ? T.toHands : T.toHand) : V.part ? T.wholeImage : T.crop;
   };
   function put() {
     img.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.z})`;
@@ -395,7 +348,7 @@ const UI = (() => {
   }
   img.addEventListener('load', ready);
   img.addEventListener('error', () => {
-    if ($('viewer').open) $('caption').textContent = 'L’image est introuvable : elle doit rester dans le dossier family/records.';
+    if ($('viewer').open) $('caption').textContent = T.lost(D.records ?? 'family/records');
   });
   const own1 = () => {
     V.run++;
@@ -526,7 +479,27 @@ const UI = (() => {
     };
   });
   const lieux = Object.values(W.towns).map((t) => ({ t, name: plain(t.name), all: plain(`${t.name} ${t.region}`) })),
-    SMALL = new Set(['mamie', 'papi', 'papy', 'grand', 'mere', 'pere', 'arriere', 'le', 'la', 'plus', 'de', 'du']);
+    SMALL = new Set([
+      'mamie',
+      'papi',
+      'papy',
+      'grand',
+      'mere',
+      'pere',
+      'arriere',
+      'le',
+      'la',
+      'plus',
+      'de',
+      'du',
+      'great',
+      'mother',
+      'father',
+      'grandmother',
+      'grandfather',
+      'the',
+      'of',
+    ]);
   const ancestors = W.nodes.filter((n) => n.kind === 'anc').length,
     eldest = W.nodes.filter((n) => n.kind === 'anc' && n.p.birth).sort((a, b) => a.p.birth.year - b.p.birth.year)[0];
   const row = (n, i, small) => {
@@ -545,13 +518,11 @@ const UI = (() => {
     out.scrollTop = 0;
     if (!w.length) {
       const l = [
-        ...(eldest ? [[eldest.id, 'La naissance la plus ancienne', `${full(eldest)}, ${long(eldest.p.birth)}`]] : []),
+        ...(eldest ? [[eldest.id, T.oldest, `${full(eldest)}, ${long(eldest.p.birth)}`]] : []),
         ...(D.suggestions ?? []).map((s) => [`A-${s.n}`, s.why, full(W.byN.get(s.n))]),
-        ['?', 'Un ancêtre au hasard', ''],
+        ['?', T.anyone, ''],
       ];
-      out.innerHTML = `<p>Un nom, un village, une année, un métier. Ou bien :</p>${
-        l.map(([id, a, b]) => `<button data-go="${id}"><b>${a}</b><span>${esc(b)}</span></button>`).join('')
-      }`;
+      out.innerHTML = `<p>${T.ask}</p>${l.map(([id, a, b]) => `<button data-go="${id}"><b>${a}</b><span>${esc(b)}</span></button>`).join('')}`;
       return;
     }
     const score = (x) => {
@@ -573,7 +544,7 @@ const UI = (() => {
       const k = w.find((k) => !x.name.includes(k) && !(` ${x.rest}`).includes(` ${k}`));
       if (!k) return '';
       const s = x.n.p.text.split(/(?<=[.;])\s+/).find((s) => (` ${plain(s)}`).includes(` ${k}`));
-      return s ? fr(s) : '';
+      return s ? fine(s) : '';
     };
     out.innerHTML =
       spots.map((x, i) =>
@@ -581,8 +552,8 @@ const UI = (() => {
           count(x.t.who.length)
         }</span></button>`
       ).join('') + r.slice(0, 60).map(([, x], i) => row(x.n, i + spots.length, said(x))).join('') +
-      (r.length > 60 ? `<p>${r.length} personnes. Précisez pour voir les autres.</p>` : '') +
-      (spots.length || r.length ? '' : '<p>Rien de ce nom dans l’arbre.</p>');
+      (r.length > 60 ? `<p>${T.many(r.length)}</p>` : '') +
+      (spots.length || r.length ? '' : `<p>${T.nobody}</p>`);
   }
   // Tab and the arrow keys always agree on which result Enter will open.
   const found = $('found');
@@ -643,20 +614,8 @@ const UI = (() => {
 
   // ---- header, hints, address
   const born = W.nodes.filter((n) => n.town && n.p.birthplace).length, cited = W.nodes.filter((n) => n.town && !n.p.birthplace).length;
-  const HINT = {
-    fan: [
-      `Or, la famille ${of(W.ROOTS[0].short)}. Ivoire, celle ${of(W.ROOTS[1].short)}. Cliquez sur une lumière pour suivre son fil.`,
-      `Or : ${W.ROOTS[0].short}. Ivoire : ${W.ROOTS[1].short}. Touchez une lumière.`,
-    ],
-    map: [
-      `Une lumière pleine est à son lieu de naissance (${born}). Une lumière voilée est au lieu d’un acte (${cited}). Les fils sont des liens de famille, pas des itinéraires.`,
-      'Les fils sont des liens de famille, pas des itinéraires.',
-    ],
-    time: [
-      'Un trait plein va de la naissance à la mort. Un trait qui s’efface suit les seules années connues. Sans naissance connue, la lumière se place au plus tard à celle de l’enfant.',
-      'Un trait plein va de la naissance à la mort.',
-    ],
-  };
+  const [him, her] = W.ROOTS.map((n) => n.short),
+    HINT = { fan: [T.fan(him, her), T.fanShort(him, her)], map: [T.map(born, cited), T.mapShort], time: [T.time, T.timeShort] };
   function view(v) {
     for (const b of document.querySelectorAll('#views button')) b.setAttribute('aria-pressed', b.dataset.view === v);
     const h = $('hint'), s = HINT[v][App.small ? 1 : 0];
@@ -789,9 +748,9 @@ const UI = (() => {
       } else if (e.key === '0') {
         stop();
         $('z-all').click();
-      } else if (/^[ect]$/i.test(e.key)) {
+      } else if (T.keys[e.key.toLowerCase()]) {
         stop();
-        document.querySelector(`[data-view=${{ e: 'fan', c: 'map', t: 'time' }[e.key.toLowerCase()]}]`).click();
+        document.querySelector(`[data-view=${T.keys[e.key.toLowerCase()]}]`).click();
       }
     }
   }, true);
@@ -799,11 +758,10 @@ const UI = (() => {
     if (e.ctrlKey) e.preventDefault();
   }, { passive: false }); // a pinch belongs to the picture, not to the page
   // The address follows what is on screen, so that Back goes back in the family rather than out of it.
-  const WORD = { fan: 'eventail', map: 'carte', time: 'temps' };
   let own = '';
   function route(replace) {
-    own = Tales.on ? `#${Tales.slug}` : `#${WORD[App.view]}${placed ? `/lieu/${placed.id}` : App.sel ? `/${App.sel.id}` : ''}`;
-    if (!location.hash && !replace && own !== '#eventail') history.replaceState(null, '', '#eventail');
+    own = Tales.on ? `#${Tales.slug}` : `#${App.view}${placed ? `/place/${placed.id}` : App.sel ? `/${App.sel.id}` : ''}`;
+    if (!location.hash && !replace && own !== '#fan') history.replaceState(null, '', '#fan');
     if (location.hash !== own) history[replace || !location.hash ? 'replaceState' : 'pushState'](null, '', own);
   }
   function read(first) {
@@ -814,16 +772,16 @@ const UI = (() => {
     own = location.hash;
     for (const d of document.querySelectorAll('dialog[open]')) d.close();
     stories(false);
-    const [v, id, t] = s.split('/'), k = Object.keys(WORD).find((x) => WORD[x] === v) ?? 'fan';
-    if (v === 'recit') {
-      const i = Tales.list.findIndex((t) => t.slug === `recit/${id}`);
+    const [v, id, t] = s.split('/'), k = ['fan', 'map', 'time'].includes(v) ? v : 'fan';
+    if (v === 'story') {
+      const i = Tales.list.findIndex((t) => t.slug === `story/${id}`);
       if (i >= 0) {
         App.skip();
         Tales.start(i);
         return;
       }
     }
-    if (v === 'fil' && W.get(id)?.kind === 'anc' && W.get(id).g > 3) {
+    if (v === 'thread' && W.get(id)?.kind === 'anc' && W.get(id).g > 3) {
       App.skip();
       Tales.walk(id);
       return;
@@ -831,7 +789,7 @@ const UI = (() => {
     if (first && k === 'fan' && !W.get(id)?.p) return;
     App.skip();
     Tales.leave();
-    if (id === 'lieu' && W.towns[t]) {
+    if (id === 'place' && W.towns[t]) {
       App.visit(W.towns[t], { quiet: true });
       return;
     }
@@ -921,8 +879,6 @@ const UI = (() => {
     });
   };
   const api = {
-    words,
-    of,
     KIDS,
     card,
     place,
@@ -935,7 +891,7 @@ const UI = (() => {
     leap,
     records,
     esc,
-    fr,
+    fine,
     full,
     long,
     town,
@@ -946,8 +902,8 @@ const UI = (() => {
       return Tales.on;
     },
   };
-  document.querySelector('.o-sub').textContent = `${ancestors} ancêtres, ${words(W.G + 1)} générations`;
-  document.title = D.title ?? document.title;
+  document.querySelector('.o-sub').textContent = T.subtitle(ancestors, W.G + 1);
+  document.title = D.title ?? T.title;
   for (const e of document.querySelectorAll('.o-title, #b-title')) e.textContent = document.title;
   $('b-stories').hidden = !Tales.list.length;
   for (const e of document.querySelectorAll('.notice')) {
@@ -970,6 +926,7 @@ const UI = (() => {
     if (!await App.start()) return;
     view('fan');
     read(true);
+    if (Lang.resumed) App.skip();
     if (App.birth >= 99) opened();
     else $('o-sound').focus({ preventScroll: true });
   });

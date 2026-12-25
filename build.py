@@ -31,6 +31,7 @@ def check(d):
             if k and k not in places: bad.append(f'{who}: the place "{k}" is not in places')
         if p.get('birthplace') and not p.get('birth'): bad.append(f'{who}: a birthplace needs a birth; use anchor for a place known from another record')
         if p.get('living') and (set(p) & {'text', 'media', 'job', 'birthplace', 'death', 'attested'} or (p.get('birth') or {}).get('date')): bad.append(f'{who}: living people only have a name and a birth year')
+        if p.get('confidence') not in (None, 'high', 'good', 'medium', 'low'): bad.append(f'{who}: confidence is high, good, medium or low')
         for m in p.get('media', []):
             if m['file'] not in records: bad.append(f'{who}: records/{m["file"]} does not exist')
     if not {2, 3} <= numbers: bad.append('people 2 and 3, the couple at the centre, are both needed')

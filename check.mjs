@@ -12,7 +12,9 @@ const browser = await engine.launch({
   executablePath: shell,
   args: safari ? [] : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
 });
-const url = pathToFileURL(here + 'index.html').href, bad = [], net = [];
+const url = pathToFileURL(here + 'index.html').href + (process.env.LANGUAGE_CHECKED ? `?lang=${process.env.LANGUAGE_CHECKED}` : ''),
+  bad = [],
+  net = [];
 
 // The people the checks need, found by what they have.
 const cast = () => {
@@ -20,7 +22,8 @@ const cast = () => {
     anc = W.nodes.filter((n) => n.kind === 'anc'),
     dead = anc.filter((n) => !n.p.living),
     up = (n) => [W.byN.get(2 * n.n), W.byN.get(2 * n.n + 1)];
-  const deep = dead.filter((n) => n.g === W.G)[0], mother = dead.find((n) => n.n % 2 && n.g === 3 && up(n)[0]) ?? dead.find((n) => up(n)[0]) ?? anc.find((n) => up(n)[0]);
+  const deep = dead.filter((n) => n.g === W.G)[0],
+    mother = dead.find((n) => n.n % 2 && n.g === 3 && up(n)[0]) ?? dead.find((n) => up(n)[0]) ?? anc.find((n) => up(n)[0]);
   const town = Object.values(W.towns).sort((a, b) => b.who.length - a.who.length)[0],
     pages = dead.find((n) => n.p.media?.some((m) => m.box)),
     home = dead.find((n) => n.g > 3 && n.p.birthplace) ?? dead.find((n) => n.p.birthplace);
@@ -94,7 +97,7 @@ const G = {
     ok('the label leaves after a click', !await p.evaluate(() => document.getElementById('tip').classList.contains('on')));
     await wait(1.3);
     ok('a light opens its card', await sel() === c.mother && await p.isVisible('#card'));
-    ok('the address follows', p.url().endsWith(`#eventail/${c.mother}`));
+    ok('the address follows', p.url().endsWith(`#fan/${c.mother}`));
     await p.click('#card .kinfolk .go >> nth=0');
     await wait(.5);
     ok('the card leads to the father', await sel() === c.father);
@@ -194,7 +197,7 @@ const G = {
     });
     ok(`whoever is chosen has their name beside them ${mute}`, !mute.length);
     ok(
-      'in Temps nobody stands to the right of their child',
+      'in Time nobody stands to the right of their child',
       await p.evaluate(() => World.links.every((l) => l.down || World.pos.time[l.b.i][0] < World.pos.time[l.a.i][0])),
     );
     const src = readdirSync(here + 'js').map((f) => readFileSync(here + 'js/' + f, 'utf8')).join(''),
@@ -245,7 +248,7 @@ const G = {
     ok('the person stays chosen', await p.evaluate(() => App.sel?.id) === c.home);
     await p.click('#card [data-town]');
     await wait(2.4);
-    ok('a place opens', (await p.textContent('#card h2')).includes(c.homeTown) && p.url().endsWith(`/lieu/${c.homeKey}`));
+    ok('a place opens', (await p.textContent('#card h2')).includes(c.homeTown) && p.url().endsWith(`/place/${c.homeKey}`));
     await shot('place');
     await p.click('[data-view=fan]');
     await wait(2.6);
@@ -276,9 +279,9 @@ const G = {
     await p.click('#card [data-walk]');
     let n = 1;
     await wait(1);
-    ok('a thread can be followed', p.url().endsWith(`#fil/${c.deep}`) && !await p.isVisible('#card'));
+    ok('a thread can be followed', p.url().endsWith(`#thread/${c.deep}`) && !await p.isVisible('#card'));
     await shot('walk');
-    while (await p.evaluate(() => document.querySelector('#tale .next').textContent) === 'Suivant' && n < 40) {
+    while (await p.evaluate(() => document.querySelector('#tale .next').textContent === Lang.T.next) && n < 40) {
       await p.click('#tale .next');
       n++;
       await wait(.12);
@@ -300,30 +303,30 @@ const G = {
     await wait(.3);
     await p.goBack();
     await wait(.6);
-    ok('Back after the first choice returns to the tree', await sel() === null && p.url().endsWith('#eventail'));
+    ok('Back after the first choice returns to the tree', await sel() === null && p.url().endsWith('#fan'));
     await p.click('#z-in');
     await wait(.3);
-    await p.keyboard.press('c');
+    await p.keyboard.press(await p.evaluate(() => Object.keys(Lang.T.keys).find((k) => Lang.T.keys[k] === 'map')));
     await wait(.3);
     ok('keys still answer after a button', await p.evaluate(() => App.view === 'map'));
     await go('#%E0%A4%A');
     ok('a broken address opens the tree', await p.evaluate(() => App.view === 'fan'));
-    await go(`#carte/${c.home}`);
+    await go(`#map/${c.home}`);
     await wait(.5);
     ok('an address opens a view and a person', await sel() === c.home && await p.evaluate(() => App.view === 'map'));
     if (c.tales[0]) {
       await p.evaluate((s) => {
-        location.hash = `#recit/${s}`;
+        location.hash = `#story/${s}`;
       }, c.tales[0][0]);
       await wait(.6);
       ok('a story closes the card', await p.evaluate(() => Tales.on) && !await p.isVisible('#card'));
       await p.evaluate(() => {
-        location.hash = '#temps';
+        location.hash = '#time';
       });
       await wait(.6);
       ok('an address closes the story', await p.evaluate(() => !Tales.on && App.view === 'time' && !App.sel));
     }
-    await go(`#carte/lieu/${c.town}`);
+    await go(`#map/place/${c.town}`);
     await wait(.5);
     ok('a place has an address', (await p.textContent('#card h2')).includes(c.townName));
   },
@@ -405,9 +408,56 @@ const G = {
     await wait(.3);
     ok('escape closes the page', await p.evaluate(() => !document.getElementById('viewer').open));
   },
+  async languages({ p, ok, wait, shot, c }) {
+    const at = () =>
+      p.evaluate(() => ({
+        lang: document.documentElement.lang,
+        fan: document.querySelector('[data-view=fan]').textContent,
+        kin: document.querySelector('#card .kin')?.textContent,
+        sel: App.sel?.id,
+        opening: Opening.on,
+      }));
+    const turn = async (b) => {
+      await Promise.all([p.waitForEvent('load'), p.click(b)]);
+      await wait(1);
+    };
+    ok(
+      'every word exists in every language',
+      await p.evaluate(() => {
+        const l = Object.values(Lang.WORDS).map((w) => Object.keys(w).filter((k) => k !== 'page').sort().join());
+        return l.every((x) => x === l[0]) && [...document.querySelectorAll('[data-t]')].every((e) => Lang.WORDS.fr.page[e.dataset.t]) &&
+          [...document.querySelectorAll('[data-t-attr]')].every((e) => e.dataset.tAttr.split(' ').every((x) => Lang.WORDS.fr.page[x.split(':')[1]]));
+      }),
+    );
+    const first = await at();
+    ok('the page opens in English', first.lang === 'en' && first.fan === 'Fan');
+    await turn('.door .lang');
+    const door = await at();
+    ok('the door speaks French, and still waits', door.lang === 'fr' && door.opening && p.url().includes('?lang=fr'));
+    await shot('door-fr');
+    await p.evaluate((id) => {
+      App.skip();
+      App.select(id);
+    }, c.home);
+    await wait(1.4);
+    const fr = await at();
+    await turn('#b-lang');
+    const en = await at();
+    ok(
+      'the same person comes back in English',
+      en.lang === 'en' && en.sel === c.home && !en.opening && en.kin !== fr.kin && !p.url().includes('lang='),
+    );
+    await p.evaluate(() => App.select(null));
+    await wait(1);
+    await turn('#b-lang');
+    ok('the opening does not play again', !(await at()).opening);
+    await p.reload();
+    await wait(1);
+    ok('the choice is kept', (await at()).lang === 'fr');
+  },
   async calm({ p, ok, wait, go, shot }) {
     await p.emulateMedia({ reducedMotion: 'reduce' });
-    await go('#carte');
+    await go('#map');
     await wait(.6);
     ok('reduced motion skips the opening', await p.evaluate(() => !Opening.on && App.view === 'map'));
     await shot('calm');

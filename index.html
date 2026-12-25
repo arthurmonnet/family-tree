@@ -1,77 +1,81 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#07080c">
-    <title>Arbre de famille</title>
+    <title>Family tree</title>
     <link rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2307080c'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23ffe9c8'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%23e0a04a' opacity='.25'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="style.css">
   </head>
   <body class="intro">
     <canvas id="light" tabindex="0" role="application"
-      aria-label="Arbre de la famille. Flèche haut : le père. Flèche droite : la mère. Flèche bas : l’enfant. Plus et moins : approcher, reculer."></canvas>
+      data-t-attr="aria-label:tree"
+      aria-label="Family tree. Up arrow: the father. Right arrow: the mother. Down arrow: the child. Plus and minus: closer, farther."></canvas>
     <div id="tip"></div>
     <p id="say" role="status"></p>
 
     <header id="top">
-      <h1><button id="b-title" title="Revoir l’ouverture">Arbre de famille</button> <i class="notice" hidden></i></h1>
-      <nav id="views" aria-label="Vues">
-        <button data-view="fan" aria-pressed="true">Éventail</button>
-        <button data-view="map" aria-pressed="false">Carte</button>
-        <button data-view="time" aria-pressed="false">Temps</button>
+      <h1><button id="b-title" data-t-attr="title:replay" title="Play the opening again">Family tree</button> <i class="notice" hidden></i></h1>
+      <nav id="views" data-t-attr="aria-label:views" aria-label="Views">
+        <button data-view="fan" data-t="fan" aria-pressed="true">Fan</button>
+        <button data-view="map" data-t="map" aria-pressed="false">Map</button>
+        <button data-view="time" data-t="time" aria-pressed="false">Time</button>
       </nav>
       <div id="tools">
-        <button id="b-search" aria-haspopup="dialog">Chercher</button>
-        <button id="b-stories" aria-expanded="false" aria-controls="stories">Récits</button>
-        <button id="b-sound" aria-pressed="false">Son</button>
+        <button id="b-search" data-t="search" aria-haspopup="dialog">Search</button>
+        <button id="b-stories" aria-expanded="false" data-t="stories" aria-controls="stories">Stories</button>
+        <button id="b-sound" data-t="sound" aria-pressed="false">Sound</button>
+        <button id="b-lang" class="lang"></button>
       </div>
     </header>
 
     <p id="hint"></p>
     <div
-      id="zoom"><button id="z-all">Tout voir</button><button id="z-out" aria-label="Reculer">−</button><button id="z-in" aria-label="Approcher">+</button></div>
+      id="zoom"><button id="z-all" data-t="all">See all</button><button id="z-out" data-t-attr="aria-label:out" aria-label="Farther">−</button><button id="z-in" data-t-attr="aria-label:in" aria-label="Closer">+</button></div>
 
     <section id="opening">
-  <div class="door"><p class="o-title">Arbre de famille</p><p class="o-sub"></p><p class="notice" hidden></p><p class="o-go"><button id="o-sound">Entrer avec le son</button><button id="o-silent">Entrer en silence</button></p></div>
-  <p class="o-cap"><span class="cap"></span> <i></i></p><button id="o-skip">Passer</button>
+  <div class="door"><p class="o-title">Family tree</p><p class="o-sub"></p><p class="notice" hidden></p><p class="o-go"><button id="o-sound" data-t="withSound">Enter with sound</button><button id="o-silent" data-t="silent">Enter in silence</button></p><button class="lang"></button></div>
+  <p class="o-cap"><span class="cap"></span> <i></i></p><button id="o-skip" data-t="skip">Skip</button>
     </section>
-    <section id="stories" hidden aria-label="Récits"></section>
-    <section id="tale" hidden aria-label="Récit">
+    <section id="stories" hidden data-t-attr="aria-label:stories" aria-label="Stories"></section>
+    <section id="tale" hidden data-t-attr="aria-label:story" aria-label="Story">
       <div class="body"></div>
       <div
-        class="row"><button class="next" data-do="next">Suivant</button><button data-do="act">Voir l’acte</button><button data-do="back">Retour</button><span class="steps" aria-hidden="true"></span><button data-do="end">Quitter</button></div>
+        class="row"><button class="next" data-do="next" data-t="next">Next</button><button data-do="act" data-t="act">See the record</button><button data-do="back" data-t="back">Back</button><span class="steps" aria-hidden="true"></span><button data-do="end" data-t="leave">Leave</button></div>
     </section>
-    <aside id="card" hidden aria-label="Fiche">
-      <div class="bar"><button id="c-back" hidden></button><span id="c-name" aria-hidden="true"></span><button id="c-close">Fermer</button></div>
+    <aside id="card" hidden data-t-attr="aria-label:card" aria-label="Person or place">
+      <div
+        class="bar"><button id="c-back" hidden></button><span id="c-name" aria-hidden="true"></span><button id="c-close" data-t="close">Close</button></div>
       <div class="scroll"></div>
     </aside>
 
-    <dialog id="search" aria-label="Chercher un ancêtre">
+    <dialog id="search" data-t-attr="aria-label:find" aria-label="Find an ancestor">
       <form
-        method="dialog"><input id="q" type="search" placeholder="Un nom, un village, une année" autocomplete="off" spellcheck="false" aria-label="Chercher" aria-controls="found"><button aria-label="Fermer">Fermer</button></form>
+        method="dialog"><input id="q" type="search" data-t-attr="placeholder:ask aria-label:search" placeholder="A name, a village, a year" autocomplete="off" spellcheck="false" aria-label="Search" aria-controls="found"><button data-t="close">Close</button></form>
       <div id="found"></div>
     </dialog>
-    <dialog id="viewer" aria-label="Acte d’archive">
+    <dialog id="viewer" aria-label="Archive image">
       <div id="sheet" tabindex="-1"><img id="scan" alt="" draggable="false"><div id="spot"></div></div>
       <footer>
         <div>
-          <p class="cap">Image d’archive</p>
+          <p class="cap"></p>
           <p id="caption"></p>
         </div>
         <div
-          class="row"><button id="v-part">Page entière</button><button id="v-prev">Précédente</button><span id="v-count"></span><button id="v-next">Suivante</button><button id="v-close">Fermer</button></div>
+          class="row"><button id="v-part">Whole page</button><button id="v-prev" data-t="previous">Previous</button><span id="v-count"></span><button id="v-next" data-t="following">Next</button><button id="v-close" data-t="close">Close</button></div>
       </footer>
     </dialog>
     <div id="nolight" hidden>
-      <p>Cette page dessine avec la carte graphique (WebGL 2), qui n’est pas disponible ici. Essayez un navigateur récent.</p>
+      <p data-t="nolight">This page draws with the graphics card (WebGL 2), which is not available here. Try a recent browser.</p>
     </div>
 
     <script src="data/family.js"></script>
     <script src="data/ink.js"></script>
     <script src="data/sound.js"></script>
     <script src="data/sfx.js"></script>
+    <script src="js/lang.js"></script>
     <script src="js/world.js"></script>
     <script src="js/light.js"></script>
     <script src="js/sound.js"></script>

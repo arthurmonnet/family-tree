@@ -163,7 +163,7 @@ h1 .notice {
   color: var(--paper);
 }
 #top nav button::after,
-#tools button::after {
+#tools button:not(.lang)::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -322,7 +322,8 @@ body.carded #zoom {
   gap: 3.3rem;
   font-size: 1.18rem;
 }
-.o-go button {
+.o-go button,
+.door > .lang {
   padding: 0 2px;
   pointer-events: auto;
   text-decoration: underline;
@@ -334,7 +335,8 @@ body.carded #zoom {
 .o-go button + button {
   color: var(--soft);
 }
-.o-go button:hover {
+.o-go button:hover,
+.door > .lang:hover {
   color: #fff6e6;
   text-decoration-color: var(--gold);
 }
@@ -392,6 +394,18 @@ body.carded #zoom {
 }
 #o-skip:hover {
   color: var(--paper);
+}
+.door > .lang {
+  margin-top: 2.6rem;
+  font-size: 1rem;
+  color: var(--faint);
+  opacity: 0;
+  animation: kindle 1.8s 1.5s var(--ease) forwards;
+}
+#opening.run .door > .lang {
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s .9s;
 }
 @keyframes kindle {
   from {
@@ -1142,6 +1156,9 @@ body.tabbed #found button:focus-visible {
   h1 {
     font-size: 1.05rem;
     white-space: nowrap;
+  }
+  #top .notice {
+    display: none;
   }
   #tools {
     gap: 1.05rem;
