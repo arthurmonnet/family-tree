@@ -1,6 +1,6 @@
-# De main en main
+# Family tree
 
-*From hand to hand*: a family tree drawn as threads of light. Every ancestor is a light, and every thread runs down to the youngest children.
+A family tree drawn as threads of light. Every ancestor is a light, and every thread runs down to the youngest children.
 
 ![The fan: twelve generations above the couple, their children and grandchildren below](docs/fan.jpg)
 

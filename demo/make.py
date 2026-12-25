@@ -331,7 +331,7 @@ if __name__ == '__main__':
             dict(view='fan', person=6, home=True, title='Le fil d’Aristide et Mathilde descend jusqu’aux enfants.')]),
     ]
     family = dict(
-        title='De main en main', notice='famille inventée', year=YEAR,
+        title='Arbre de famille', notice='famille inventée', year=YEAR,
         words=dict(record=made, records='pages inventées', opening=[page, 'une croix et des signatures imaginées, 1698–1946']),
         branches=BRANCHES, people=list(people.values()), places=PLACE,
         lands=[dict(name='Haute-Varse', label='left'), dict(name='Pays de Quérance', label='left', nudge=-30), dict(name='Les Marelles', label='right'), dict(name='Bas-Courlay', label='right'), dict(name='Côte d’Esquin', label='left'), dict(name='Val d’Ambrelle', label='right')],
